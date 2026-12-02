@@ -57,4 +57,44 @@ public sealed class FakeTerminal : ITerminalApi
         Writes.Add((sessionId, input));
         return Task.CompletedTask;
     }
+
+    private readonly Dictionary<string, CommandBlockActionDescriptor> _blockActions = [with(StringComparer.Ordinal)];
+
+    /// <summary>为 false 时模拟旧宿主:<see cref="RegisterCommandBlockAction" /> 抛 <see cref="NotSupportedException" />。默认 true。</summary>
+    public bool CommandBlockActionsSupported { get; set; } = true;
+
+    /// <inheritdoc />
+    public bool SupportsCommandBlockActions => CommandBlockActionsSupported;
+
+    /// <summary>当前登记着的命令块动作(按 id)。</summary>
+    public IReadOnlyDictionary<string, CommandBlockActionDescriptor> BlockActions => _blockActions;
+
+    /// <inheritdoc />
+    /// <remarks>替身不核对 id 前缀(它不知道插件 id);宿主会核对,见接口说明。</remarks>
+    public IDisposable RegisterCommandBlockAction(CommandBlockActionDescriptor action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        if (!CommandBlockActionsSupported)
+        {
+            throw new NotSupportedException("This host does not support terminal command block actions.");
+        }
+        _blockActions[action.Id] = action;
+        return new BlockActionRegistration(this, action);
+    }
+
+    /// <summary>模拟用户在侧栏右键一条命令块、点了 <paramref name="actionId" />。动作没登记时抛 <see cref="KeyNotFoundException" />。</summary>
+    public Task ClickCommandBlockActionAsync(string actionId, TerminalCommandBlock block, CancellationToken cancellationToken = default) =>
+        _blockActions[actionId].ExecuteAsync(block, cancellationToken);
+
+    private sealed class BlockActionRegistration(FakeTerminal owner, CommandBlockActionDescriptor action) : IDisposable
+    {
+        public void Dispose()
+        {
+            // 同 id 已被后来的登记替换时不误删那一份。
+            if (owner._blockActions.TryGetValue(action.Id, out CommandBlockActionDescriptor? current) && ReferenceEquals(current, action))
+            {
+                owner._blockActions.Remove(action.Id);
+            }
+        }
+    }
 }

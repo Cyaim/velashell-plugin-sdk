@@ -212,6 +212,16 @@ public static class PluginRpc
     /// <summary>终端:回写输入(需用户授权;拒绝时应答 permission-denied)。</summary>
     public const string TerminalWrite = "terminal/write";
 
+    /// <summary>
+    /// 登记命令块动作(<see cref="Terminal.ITerminalApi.RegisterCommandBlockAction" />,载荷 <see cref="CommandBlockActionRegistration" />);
+    /// 回调留在插件进程,用户点了之后宿主发 <see cref="TerminalBlockActionInvoke" /> 通知。
+    /// 握手未宣告 <see cref="HandshakeResponse.SupportsCommandBlockActions" /> 时 PluginHost 不发这条。可用版本:TBD(发版时替换)。
+    /// </summary>
+    public const string TerminalBlockActionRegister = "terminal/blockAction/register";
+
+    /// <summary>撤下命令块动作(载荷 <see cref="CommandRef" />,Id 为动作 id)。可用版本:TBD(发版时替换)。</summary>
+    public const string TerminalBlockActionUnregister = "terminal/blockAction/unregister";
+
     /// <summary>面板数变化通知(插件 → 宿主):驱动"无打开面板"的空闲回收条件。</summary>
     public const string UiSurfaces = "ui/surfaces";
 
@@ -244,6 +254,11 @@ public static class PluginRpc
 
     /// <summary>命令被用户触发(通知)。</summary>
     public const string CommandExecute = "command/execute";
+
+    /// <summary>
+    /// 用户点了插件登记的命令块动作(通知,载荷 <see cref="TerminalCommandBlockInvocation" />)。可用版本:TBD(发版时替换)。
+    /// </summary>
+    public const string TerminalBlockActionInvoke = "terminal/blockAction/invoke";
 
     /// <summary>宿主事件通知:kind = sessionConnected / sessionDisconnected / themeChanged / localeChanged。</summary>
     public const string HostEvent = "host/event";
@@ -313,6 +328,12 @@ public sealed record HandshakeResponse(int ApiLevel, string HostVersion, string 
     /// <see cref="Secrets.ISecretsApi.SupportsLockedState" />。缺席即旧宿主,不会应答这个错误码。可用版本:TBD(发版时替换)。
     /// </summary>
     public bool SupportsSecretsLocked { get; init; }
+
+    /// <summary>
+    /// 支持命令块动作(<see cref="PluginRpc.TerminalBlockActionRegister" /> / <see cref="PluginRpc.TerminalBlockActionInvoke" />);
+    /// PluginHost 据此给出 <see cref="Terminal.ITerminalApi.SupportsCommandBlockActions" />。缺席即旧宿主,不支持。可用版本:TBD(发版时替换)。
+    /// </summary>
+    public bool SupportsCommandBlockActions { get; init; }
 }
 
 /// <summary>会话查询参数。</summary>
@@ -514,6 +535,51 @@ public sealed record TerminalMatchDto(int Line, string Text);
 
 /// <summary>终端回写载荷。</summary>
 public sealed record TerminalWriteRequest(string SessionId, string Input);
+
+/// <summary>命令块动作登记参数(回调留在插件进程)。可用版本:TBD(发版时替换)。</summary>
+/// <param name="Id">动作 id(<c>插件id.</c> 开头)。</param>
+/// <param name="Title">菜单文字。</param>
+/// <param name="FailedTitle">块已知失败时的菜单文字;<see langword="null" /> = 一律用 <paramref name="Title" />。</param>
+public sealed record CommandBlockActionRegistration(string Id, string Title, string? FailedTitle);
+
+/// <summary>命令块动作被点了(宿主 → 插件通知)。字段与 <see cref="Terminal.TerminalCommandBlock" /> 一一对应。可用版本:TBD(发版时替换)。</summary>
+/// <param name="ActionId">被点的动作 id。</param>
+/// <param name="SessionId">见 <see cref="Terminal.TerminalCommandBlock.SessionId" />。</param>
+/// <param name="Command">见 <see cref="Terminal.TerminalCommandBlock.Command" />。</param>
+/// <param name="Output">见 <see cref="Terminal.TerminalCommandBlock.Output" />。</param>
+/// <param name="ExitCode">见 <see cref="Terminal.TerminalCommandBlock.ExitCode" />。</param>
+/// <param name="OmittedLines">见 <see cref="Terminal.TerminalCommandBlock.OmittedLines" />。</param>
+/// <param name="HadHiddenText">见 <see cref="Terminal.TerminalCommandBlock.HadHiddenText" />。</param>
+/// <param name="WorkingDirectory">见 <see cref="Terminal.TerminalCommandBlock.WorkingDirectory" />。</param>
+/// <param name="Host">见 <see cref="Terminal.TerminalCommandBlock.Host" />。</param>
+public sealed record TerminalCommandBlockInvocation(
+    string ActionId,
+    string SessionId,
+    string? Command,
+    string Output,
+    int? ExitCode,
+    int OmittedLines,
+    bool HadHiddenText,
+    string? WorkingDirectory,
+    string? Host)
+{
+    /// <summary>由快照构造线协载荷。</summary>
+    public static TerminalCommandBlockInvocation From(string actionId, Terminal.TerminalCommandBlock block)
+    {
+        ArgumentNullException.ThrowIfNull(block);
+        return new(actionId, block.SessionId, block.Command, block.Output, block.ExitCode,
+            block.OmittedLines, block.HadHiddenText, block.WorkingDirectory, block.Host);
+    }
+
+    /// <summary>还原成交给插件回调的快照。</summary>
+    public Terminal.TerminalCommandBlock ToBlock() => new(SessionId, Command, Output, ExitCode)
+    {
+        OmittedLines = OmittedLines,
+        HadHiddenText = HadHiddenText,
+        WorkingDirectory = WorkingDirectory,
+        Host = Host
+    };
+}
 
 /// <summary>面板数变化通知载荷。</summary>
 public sealed record UiSurfacesNotification(int Count);
