@@ -28,4 +28,28 @@ public interface ITerminalApi
     /// "始终允许"按插件持久化;被拒绝抛 <see cref="PluginPermissionDeniedException" />。
     /// </summary>
     Task WriteAsync(string sessionId, string input, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// 宿主支持命令块动作(<see cref="RegisterCommandBlockAction" />)。旧宿主为 <see langword="false" />,
+    /// 此时调用 <see cref="RegisterCommandBlockAction" /> 抛 <see cref="NotSupportedException" />。
+    /// <para>可用版本:TBD(发版时替换)。</para>
+    /// </summary>
+    bool SupportsCommandBlockActions => false;
+
+    /// <summary>
+    /// 往终端侧栏的 OSC 133 命令块右键菜单里登记一个动作:用户右键一条命令块、点了它,宿主把那一块的快照
+    /// (<see cref="TerminalCommandBlock" />)交给 <see cref="CommandBlockActionDescriptor.ExecuteAsync" />。
+    /// 释放返回值即撤下;插件停用时宿主一并撤下。同 id 再登记替换前一份(语言切换时改文字用)。
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// 动作排在宿主自己的「复制这条命令」「重跑」之后。这条命令还在跑、或命令里夹着屏幕上看不见的字时宿主把它灰掉;
+    /// 切不出命令(对端不报 B)但有输出时照样能点,快照里 <see cref="TerminalCommandBlock.Command" /> 为 <see langword="null" />。
+    /// </para>
+    /// <para>可用版本:TBD(发版时替换)。</para>
+    /// </remarks>
+    /// <exception cref="ArgumentException"><see cref="CommandBlockActionDescriptor.Id" /> 不以 <c>插件id.</c> 开头。</exception>
+    /// <exception cref="NotSupportedException">宿主不支持(<see cref="SupportsCommandBlockActions" /> 为 <see langword="false" />)。</exception>
+    IDisposable RegisterCommandBlockAction(CommandBlockActionDescriptor action) =>
+        throw new NotSupportedException("This host does not support terminal command block actions.");
 }
