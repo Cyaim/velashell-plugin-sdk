@@ -2,6 +2,22 @@
 
 > 给 AI 代理与新加入者的操作约定。**动手之前先读完本文件,以及它指向的文档。**
 
+## 零、红线速查
+
+> 最容易被漏掉的硬规则:动手前逐条对照,提交前再对一遍。细则见后文各节,与后文冲突时以后文为准。
+
+1. **提交信息与 PR 描述不附加 AI 工具署名**:不加 `Co-Authored-By: Claude …`,也不加 `🤖 Generated with Claude Code` 之类的行。
+2. **改了行为、接口、配置项、命令行、构建流程或版本纪律,必须同时在 velashell-docs 提 PR**(`zh/` 与 `en/` 一起改,两个 PR 正文互相引用);`zh|en/sdk/sdk-reference.md` 是 SDK 参考。
+3. **破坏性变更要先手工把 `VelaPluginApi.Level` +1**(现在是 2):纪律是「SDK 主版本 == apiLevel」,`Set-Version.ps1` 只核对、不代改。
+4. **版本号不归你定**:不要跑 `scripts/Set-Version.ps1`,不要动 `VelaSdkVersion` 与 `VelaPluginApi.SdkVersion`;文档里需要写版本号的地方一律写 `TBD` 并说明「发版时替换」。
+5. **不要 `dotnet pack` 本地包给别的仓库用**,不要往任何 `nuget.config` 加本地源,不要把下游仓库指到还不存在的版本(唯一例外是 `scripts/Invoke-Smoke.ps1` 在本仓库临时源里自己验自己)。交付时明确说「契约已就位,需要发一版 SDK」。
+6. **本仓库不引用 velashell-plugin-cli 与 velashell-plugin-templates 的任何东西**,依赖方向是单向的、没有环。
+7. **测试一律 `-c Debug`**:Release 会开强名称签名,而测试程序集不是签名友元,Release 下 `dotnet test` 编不过;本地打 Release 包又没有密钥时加 `-p:SignAssembly=false`。
+8. **改了 `.Build` 的 targets 或打包器的命令面,必须跑 `scripts/Invoke-Smoke.ps1`**,它是这条链唯一的守门人。
+9. **共享 UI 程序集不在 SDK 里新增依赖或版本常量**:`.Build` 只核对实际解析出来的 Avalonia / AvaloniaEdit 版本。
+10. **本仓库在 `Directory.Build.props` 里开了 `runtime-async=on`**:`Span` / `ReadOnlySpan` / ref struct 不许跨 `await` 存活(编译器不报 CS4007,挂起后它会变空)。
+11. **`dev` 上没有未合并的 PR 时,一律直接在 `dev` 提交,并从 `dev` 创建 PR 合并到 `main`**,不要为此另开 `feat/xxx` / `fix/xxx` 分支;PR 描述写明主要改动,以及是否涉及文档(涉及则附文档链接)。
+
 ## 一、开工前必读:velashell-docs
 
 VelaShell 生态的**全部文档**集中在一个仓库:
@@ -72,7 +88,7 @@ Release 下 `dotnet test` 编不过。签名密钥不入库,CI 从 `STRONG_NAME_
 
 冒烟夹具在 `tests/smoke/`:一个手写的最小插件工程,刻意带两个空的
 `Directory.Build.props`/`.targets` 来切断向上查找 —— **插件工程是仓库外环境,仓库内的
-构建约定一条也吃不到**。**改了 `.Build` 的 targets、或抬了它引用的 vela-plugin 版本,必须跑它。**
+构建约定一条也吃不到**。**改了 `.Build` 的 targets 或打包器命令面,必须跑它。**
 
 ### 只有本仓库能动的两件事
 
@@ -133,3 +149,4 @@ Release 下 `dotnet test` 编不过。签名密钥不入库,CI 从 `STRONG_NAME_
 ### 提交约束
 
 - **所有提交信息与 PR 描述都不要附加 Claude Code 等 AI 工具的作者信息** —— 不加 `Co-Authored-By: Claude …` 行,也不加 `🤖 Generated with Claude Code` 之类的署名。VelaShell 下所有仓库一致适用。
+- **`dev` 分支上没有未合并的 PR 时,提交与建 PR 都走 `dev`**:直接在 `dev` 上提交,再从 `dev` 创建 PR 合并到 `main`,无需另开分支来合并。只有 `dev` 上已经有未合并的 PR、需要并行处理另一件独立的事时,才按 `feat/xxx` / `fix/xxx` 另开分支(`xxx` 为简短英文描述,不许用中文)。
