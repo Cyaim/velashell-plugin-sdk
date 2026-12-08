@@ -322,7 +322,40 @@ public enum ProtocolFeatures
     /// 收起一栏不该顺手把按钮堵死。插件会照常收到那个数,忽略即可。
     /// </para>
     /// </summary>
-    NoEndpoint = 1 << 7
+    NoEndpoint = 1 << 7,
+
+    /// <summary>
+    /// 这个**终端**协议的会话以比 VelaShell 本身**更高的权限**运行(Windows 上经 UAC 提权的本地 shell)。
+    /// <para>
+    /// 往这种会话里写一个字节,就等于以管理员身份执行了一条命令。所以宿主看到这一位,
+    /// 必须把这种标签当成管理员标签对待,下面几条是宿主实现必须满足的行为,不是建议:
+    /// </para>
+    /// <list type="bullet">
+    ///   <item>不进同步输入频道:否则在任何一个普通标签里敲的字都会被转发进去。</item>
+    ///   <item>其它插件与 AI 助手经 <see cref="Terminal.ITerminalApi" /> 读不到、也写不进这种会话;
+    ///     命令块右键菜单不列插件登记的动作(<see cref="Terminal.ITerminalApi.RegisterCommandBlockAction" />)。
+    ///     一次「允许插件操作终端」的授权,不该变成管理员权限。</item>
+    ///   <item>布局还原、打开布局模板时<b>不自动连接</b>:标签停在「需要授权」,等用户按 Enter 或点「重新连接」
+    ///     才调 <see cref="IProtocolTerminal.ConnectAsync" />。每次连接都可能弹 UAC,
+    ///     不能让用户一启动程序就面对一串不知从哪来的提权确认框。</item>
+    ///   <item>标签头显示提权标记(盾牌),让用户在敲命令之前就看得出这是哪一种标签。</item>
+    /// </list>
+    /// <para>
+    /// 只对 <see cref="IProtocolsApi.Register(ProtocolDescriptor, IProtocolTerminal)" /> 注册的终端协议有意义,
+    /// 文件协议上置这一位会被忽略。
+    /// </para>
+    /// <para>
+    /// 用户在 UAC 上点了「否」时,<see cref="IProtocolTerminal.ConnectAsync" /> 抛
+    /// <see cref="ProtocolConnectionException" />,消息写明「已取消授权」;宿主照常画失败覆盖层,
+    /// 用户想通了按 Enter 再试。
+    /// </para>
+    /// <para>
+    /// <b>老宿主不认识这一位,会把会话当普通标签</b>(同步输入、插件读写都放开)。
+    /// 用到它的插件必须在 <c>plugin.json</c> 里把 <c>minSdkVersion</c> 写成引入这一位的版本,
+    /// 让老宿主在发现期就判「不兼容」,而不是装上之后悄悄少了这层隔离。
+    /// </para>
+    /// </summary>
+    Elevated = 1 << 8
 }
 
 /// <summary>协议动作适用的条目类型。</summary>
