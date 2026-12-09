@@ -8,7 +8,7 @@
 
 1. **提交信息与 PR 描述不附加 AI 工具署名**:不加 `Co-Authored-By: Claude …`,也不加 `🤖 Generated with Claude Code` 之类的行。
 2. **改了行为、接口、配置项、命令行、构建流程或版本纪律,必须同时在 velashell-docs 提 PR**(`zh/` 与 `en/` 一起改,两个 PR 正文互相引用);`zh|en/sdk/sdk-reference.md` 是 SDK 参考。
-3. **破坏性变更要先手工把 `VelaPluginApi.Level` +1**(现在是 3):纪律是「SDK 主版本 == apiLevel」,`Set-Version.ps1` 只核对、不代改。
+3. **破坏性变更要先手工把 `VelaPluginApi.Level` +1**(现在是 2):纪律是「SDK 主版本 == apiLevel」,`Set-Version.ps1` 只核对、不代改。
 4. **版本号不归你定**:不要跑 `scripts/Set-Version.ps1`,不要动 `VelaSdkVersion` 与 `VelaPluginApi.SdkVersion`;文档里需要写版本号的地方一律写 `TBD` 并说明「发版时替换」。
 5. **不要 `dotnet pack` 本地包给别的仓库用**,不要往任何 `nuget.config` 加本地源,不要把下游仓库指到还不存在的版本(唯一例外是 `scripts/Invoke-Smoke.ps1` 在本仓库临时源里自己验自己)。交付时明确说「契约已就位,需要发一版 SDK」。
 6. **本仓库不引用 velashell-plugin-cli 与 velashell-plugin-templates 的任何东西**,依赖方向是单向的、没有环。

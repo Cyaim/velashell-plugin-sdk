@@ -323,6 +323,8 @@ public enum ProtocolFeatures
     /// </para>
     /// </summary>
     NoEndpoint = 1 << 7
+
+    // 1 << 8 已退役:SDK 2.2.3 的 Elevated(提权终端会话)。宿主按数值拒绝注册声明这一位的协议,不要复用。
 }
 
 /// <summary>协议动作适用的条目类型。</summary>

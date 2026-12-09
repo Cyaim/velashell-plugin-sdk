@@ -18,13 +18,8 @@ public static class VelaPluginApi
     /// <para>
     /// <b>2</b>(SDK 2.0):见 <see cref="SdkVersion" /> 的 2.0 一段。
     /// </para>
-    /// <para>
-    /// <b>3</b>:删掉 SDK 2.2.3 加的 <c>ProtocolFeatures.Elevated</c>(<c>1 &lt;&lt; 8</c>,提权终端会话)。
-    /// 管理员终端回到 VelaShell 内置,插件模式不再提供;宿主拒绝注册仍声明这一位的协议。
-    /// 删除公开成员是破坏性变更,因此提升代际。
-    /// </para>
     /// </summary>
-    public const int Level = 3;
+    public const int Level = 2;
 
     /// <summary>
     /// 当前 SDK 的语义版本(<c>主.次.修订</c>)。
