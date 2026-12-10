@@ -22,7 +22,7 @@
 		<Version>$(VelaSdkVersion)</Version>
 		<AssemblyVersion>$(VelaSdkMajor).0.0.0</AssemblyVersion>
 		<FileVersion>$(VelaSdkVersionCore)</FileVersion>
-		<PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
+		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<PackageProjectUrl>https://github.com/VelaShell/velashell-plugin-sdk</PackageProjectUrl>
 		<PackageTags>velashell;plugin;sdk;ssh;terminal</PackageTags>
 		<IncludeSymbols>true</IncludeSymbols>

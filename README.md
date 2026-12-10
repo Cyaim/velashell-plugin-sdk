@@ -115,4 +115,4 @@ pwsh scripts/Set-Version.ps1 1.6.0     # 落版本号(4 处),连同功能改动�
 
 ## 许可
 
-AGPL-3.0-only,见 [LICENSE](LICENSE)。
+MIT,见 [LICENSE](LICENSE)。
