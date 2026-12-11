@@ -227,6 +227,7 @@ public interface IUiApi
     /// <param name="cancellationToken">取消令牌。</param>
     /// <exception cref="NotSupportedException">宿主没有实现插件状态(见 <see cref="SupportsPluginStatus" />)。</exception>
     /// <exception cref="ArgumentException">状态不合格(见 <see cref="PluginStatus.Normalize" />)。</exception>
+    /// <exception cref="ObjectDisposedException">插件已经停用。</exception>
     Task SetPluginStatusAsync(PluginStatus? status, CancellationToken cancellationToken = default)
         => throw new NotSupportedException("This host does not implement plugin status.");
 }

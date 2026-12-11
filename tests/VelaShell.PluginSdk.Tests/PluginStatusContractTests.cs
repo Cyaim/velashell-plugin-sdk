@@ -83,6 +83,33 @@ public sealed class PluginStatusContractTests
     }
 
     [TestMethod]
+    [DataRow(0x061C)]
+    [DataRow(0x200E)]
+    [DataRow(0x200F)]
+    [DataRow(0x202A)]
+    [DataRow(0x202E)]
+    [DataRow(0x2066)]
+    [DataRow(0x2069)]
+    public void Normalize_RemovesBidiControls(int code)
+    {
+        char c = (char)code;
+        PluginStatus status = (Status($"{c}已{c}登录{c}") with { Action = new($"退{c}出", _ => Task.CompletedTask) }).Normalize();
+        Assert.AreEqual("已登录", status.Text);
+        Assert.AreEqual("退出", status.Action!.Label);
+        Assert.ThrowsExactly<ArgumentException>(() => Status($"{c} {c}").Normalize(), "去掉之后就空了");
+    }
+
+    [TestMethod]
+    [DataRow(0x200C)]
+    [DataRow(0x200D)]
+    public void Normalize_KeepsJoiners(int code)
+    {
+        // 波斯文 / 印地文的字形与合成 emoji 靠它们,不是方向控制符。
+        string text = $"a{(char)code}b";
+        Assert.AreEqual(text, Status(text).Normalize().Text);
+    }
+
+    [TestMethod]
     public void Normalize_RejectsEmptyText_UnknownLevel_AndUnusableActions()
     {
         Assert.ThrowsExactly<ArgumentException>(() => Status("").Normalize());

@@ -20,7 +20,8 @@ public enum PluginStatusLevel
 /// <param name="Label">按钮文字(如「登录」「重建索引」)。超出 <see cref="PluginStatus.MaxActionLabelLength" /> 截断。</param>
 /// <param name="ExecuteAsync">
 /// 用户点了之后调用。在后台线程调用;异常由宿主捕获并记入插件日志,不会崩溃宿主。
-/// 用户可以连点,插件自己防重入。隔离进程里这个委托留在插件进程,点击经 <c>ui/statusAction</c> 通知过来。
+/// 同一个按钮的上一次还没跑完时不会再调,插件不必自己防重入;令牌在插件停用时取消。
+/// 隔离进程里这个委托留在插件进程,点击经 <c>ui/statusAction</c> 通知过来。
 /// </param>
 public sealed record PluginStatusAction(string Label, Func<CancellationToken, Task> ExecuteAsync);
 
@@ -51,7 +52,7 @@ public sealed record PluginStatus
     public PluginStatusAction? Action { get; init; }
 
     /// <summary>
-    /// 宿主、PluginHost 与测试替身共用的校验与整理:控制字符与换行换成空格、去掉首尾空白,
+    /// 宿主、PluginHost 与测试替身共用的校验与整理:控制字符与换行换成空格、去掉双向文本控制符与首尾空白,
     /// 超出上限的文字截断(不切断代理对)。本来就合格时返回自身。
     /// </summary>
     /// <returns>可以直接显示的状态。</returns>
@@ -87,7 +88,7 @@ public sealed record PluginStatus
     private static string Clean(string? value, int maxLength)
     {
         // 行分隔符 / 段落分隔符不算控制字符,但照样会把一行撑成两行。
-        string line = string.Concat((value ?? "").Select(c => char.GetUnicodeCategory(c)
+        string line = string.Concat((value ?? "").Where(c => !IsBidiControl(c)).Select(c => char.GetUnicodeCategory(c)
             is UnicodeCategory.Control or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator ? ' ' : c)).Trim();
         if (line.Length <= maxLength)
         {
@@ -96,4 +97,8 @@ public sealed record PluginStatus
         int length = char.IsHighSurrogate(line[maxLength - 1]) ? maxLength - 1 : maxLength;
         return line[..length].TrimEnd();
     }
+
+    /// <summary>能把一行字的显示顺序倒过来的那几个(U+061C、U+200E/F、U+202A–U+202E、U+2066–U+2069):留着,显示出来的就不是插件实际写的。</summary>
+    private static bool IsBidiControl(char c) =>
+        (int)c is 0x061C or 0x200E or 0x200F or (>= 0x202A and <= 0x202E) or (>= 0x2066 and <= 0x2069);
 }
