@@ -242,6 +242,13 @@ public static class PluginRpc
     /// </summary>
     public const string UiNotify = "ui/notify";
 
+    /// <summary>
+    /// 设置 / 清除插件管理里的状态(插件 → 宿主请求,载荷 <see cref="UiStatusRequest" />,空应答)。
+    /// 按钮回调留在插件进程,用户点了之后宿主发 <see cref="UiStatusAction" /> 通知。
+    /// 握手未宣告 <see cref="HandshakeResponse.SupportsPluginStatus" /> 时 PluginHost 不发这条。可用版本:TBD(发版时替换)。
+    /// </summary>
+    public const string UiStatus = "ui/status";
+
     // 注:界面不走 RPC —— 隔离插件的 UI 由其进程内自带的 Avalonia 直接呈现
     // (PluginHost 内建派发循环),原生控件无需也无法跨进程传输。
 
@@ -269,6 +276,9 @@ public static class PluginRpc
 
     /// <summary>嵌入面板已在宿主侧关闭(宿主 → 插件通知:用户关标签/插件停用)。</summary>
     public const string UiPanelClosed = "ui/closed";
+
+    /// <summary>用户点了状态旁边的按钮(宿主 → 插件通知,载荷 <see cref="UiStatusActionInvocation" />)。可用版本:TBD(发版时替换)。</summary>
+    public const string UiStatusAction = "ui/statusAction";
 
     /// <summary>
     /// 主题状态通知(握手后与每次**生效配色变化**时下发):PluginHost 把宿主的
@@ -338,6 +348,12 @@ public sealed record HandshakeResponse(int ApiLevel, string HostVersion, string 
     /// PluginHost 据此给出 <see cref="Terminal.ITerminalApi.SupportsCommandBlockActions" />。缺席即旧宿主,不支持。可用版本:TBD(发版时替换)。
     /// </summary>
     public bool SupportsCommandBlockActions { get; init; }
+
+    /// <summary>
+    /// 支持插件状态(<see cref="PluginRpc.UiStatus" /> / <see cref="PluginRpc.UiStatusAction" />);
+    /// PluginHost 据此给出 <see cref="Ui.IUiApi.SupportsPluginStatus" />。缺席即旧宿主,不支持。可用版本:TBD(发版时替换)。
+    /// </summary>
+    public bool SupportsPluginStatus { get; init; }
 }
 
 /// <summary>会话查询参数。</summary>
@@ -609,3 +625,42 @@ public sealed record UiNotifyRequest(Ui.PluginNotification Notification);
 
 /// <summary>发消息应答载荷。</summary>
 public sealed record UiNotifyResponse(Ui.PluginNotificationOutcome Outcome);
+
+/// <summary>设置 / 清除插件状态的请求载荷(按钮回调不过线,只带文字)。可用版本:TBD(发版时替换)。</summary>
+/// <param name="Revision">
+/// 插件进程内从 1 递增的序号。请求可能并发处理:宿主收到比已生效的更小的就丢掉。
+/// 点击通知原样带回,让插件认出用户点的是哪一份按钮。
+/// </param>
+/// <param name="Text">状态文字;<see langword="null" /> = 清除。</param>
+/// <param name="Level">轻重。</param>
+/// <param name="ActionLabel">按钮文字;<see langword="null" /> = 没有按钮。</param>
+public sealed record UiStatusRequest(
+    long Revision,
+    string? Text,
+    Ui.PluginStatusLevel Level = Ui.PluginStatusLevel.Normal,
+    string? ActionLabel = null)
+{
+    /// <summary>由状态构造线协载荷;<paramref name="status" /> 为 <see langword="null" /> 即清除。</summary>
+    public static UiStatusRequest From(Ui.PluginStatus? status, long revision) =>
+        status is null ? new(revision, null) : new(revision, status.Text, status.Level, status.Action?.Label);
+
+    /// <summary>
+    /// 还原成状态;清除时为 <see langword="null" />。
+    /// <paramref name="onAction" /> 是按钮的回调(宿主侧就是发 <see cref="PluginRpc.UiStatusAction" /> 通知)。
+    /// </summary>
+    public Ui.PluginStatus? ToStatus(Func<CancellationToken, Task> onAction) => Text is null
+        ? null
+        : new()
+        {
+            Text = Text,
+            Level = Level,
+            Action = ActionLabel is null ? null : new(ActionLabel, onAction)
+        };
+}
+
+/// <summary>状态按钮被点了(宿主 → 插件通知)。可用版本:TBD(发版时替换)。</summary>
+/// <param name="Revision">
+/// 用户点的那一份状态的 <see cref="UiStatusRequest.Revision" />;插件进程里当前的状态已经不是这一份时忽略,
+/// 免得点在旧按钮上、跑的是新按钮的动作。
+/// </param>
+public sealed record UiStatusActionInvocation(long Revision);

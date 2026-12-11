@@ -69,7 +69,7 @@ public sealed class FakePanel(PanelOptions options, Func<object> contentFactory)
     public ValueTask DisposeAsync() => new(CloseAsync());
 }
 
-/// <summary><see cref="IUiApi" /> 的测试替身:面板与消息都进内存列表。</summary>
+/// <summary><see cref="IUiApi" /> 的测试替身:面板、消息与状态都进内存列表。</summary>
 public sealed class FakeUi : IUiApi
 {
     private readonly HashSet<string> _postedIds = [with(StringComparer.Ordinal)];
@@ -127,6 +127,36 @@ public sealed class FakeUi : IUiApi
         }
         return Task.FromResult(outcome);
     }
+
+    /// <summary>
+    /// 是否模拟一个实现了插件状态的宿主,默认是。置 false 模拟旧宿主:
+    /// <see cref="SetPluginStatusAsync" /> 抛 <see cref="NotSupportedException" />,什么都不记。
+    /// </summary>
+    public bool SupportsPluginStatus { get; set; } = true;
+
+    /// <summary>此刻显示着的状态(已按 <see cref="PluginStatus.Normalize" /> 整理过);没设过或已清除时为 <see langword="null" />。</summary>
+    public PluginStatus? Status => StatusChanges.Count == 0 ? null : StatusChanges[^1];
+
+    /// <summary>每次设置与清除(<see langword="null" />),按调用顺序。断言「插件有没有刷得太勤」看它的条数。</summary>
+    public List<PluginStatus?> StatusChanges { get; } = [];
+
+    /// <inheritdoc />
+    public Task SetPluginStatusAsync(PluginStatus? status, CancellationToken cancellationToken = default)
+    {
+        if (!SupportsPluginStatus)
+        {
+            throw new NotSupportedException("FakeUi is simulating a host without plugin status.");
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        StatusChanges.Add(status?.Normalize());
+        return Task.CompletedTask;
+    }
+
+    /// <summary>模拟用户点了状态旁边的按钮。此刻没有按钮时抛 <see cref="InvalidOperationException" />。</summary>
+    public Task ClickStatusActionAsync(CancellationToken cancellationToken = default) =>
+        Status?.Action is { } action
+            ? action.ExecuteAsync(cancellationToken)
+            : Task.FromException(new InvalidOperationException("There is no plugin status action to click."));
 
     /// <summary>最近打开的面板;尚未打开过时抛出。</summary>
     public FakePanel LastPanel => Panels[^1];

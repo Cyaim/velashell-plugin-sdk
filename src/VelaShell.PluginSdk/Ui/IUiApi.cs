@@ -198,4 +198,35 @@ public interface IUiApi
     Task<PluginNotificationOutcome> PostNotificationAsync(PluginNotification notification,
         CancellationToken cancellationToken = default)
         => throw new NotSupportedException("This host does not implement plugin notifications.");
+
+    /// <summary>
+    /// 宿主是否实现了 <see cref="SetPluginStatusAsync" />;旧宿主默认 <see langword="false" />。
+    /// 为 false 时跳过即可,不要改走通知或弹窗去补。
+    /// <para>可用版本:TBD(发版时替换)。</para>
+    /// </summary>
+    bool SupportsPluginStatus => false;
+
+    /// <summary>
+    /// 设置(或清除)宿主「插件管理」里本插件那一行上的状态:一句纯文字,外加至多一个按钮。写法见 <see cref="PluginStatus" />。
+    /// <para>
+    /// 约定(宿主实现须遵守,插件可以依赖):
+    /// <list type="bullet">
+    ///   <item>一个插件只有一条,每次调用<b>整条替换</b>(包括按钮);传 <see langword="null" /> 清除。</item>
+    ///   <item>宿主记住最后一次的文字与级别:插件没激活(停用、还没惰性激活、宿主刚重启)时灰显,<b>没有按钮</b>。
+    ///   所以插件激活后要自己重新设一次;停用时不必清。插件卸载时宿主一并删掉。</item>
+    ///   <item>宿主先过一遍 <see cref="PluginStatus.Normalize" />:超长截断、换行压成空格,不合格抛 <see cref="ArgumentException" />。</item>
+    ///   <item>只在状态真变了时调;刷得太勤时宿主可以合并,只保证最后一次的会显示出来。</item>
+    /// </list>
+    /// </para>
+    /// <para>
+    /// 权限:随普通权限 <c>ui.contributions</c>(安装即授予)。任意线程可调;令牌只取消这一次请求,不撤回已经设好的状态。
+    /// </para>
+    /// <para>可用版本:TBD(发版时替换)。隔离进程经 <c>ui/status</c> 转发,握手未宣告支持时在插件进程内直接抛不支持。</para>
+    /// </summary>
+    /// <param name="status">新的状态;<see langword="null" /> = 清除。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <exception cref="NotSupportedException">宿主没有实现插件状态(见 <see cref="SupportsPluginStatus" />)。</exception>
+    /// <exception cref="ArgumentException">状态不合格(见 <see cref="PluginStatus.Normalize" />)。</exception>
+    Task SetPluginStatusAsync(PluginStatus? status, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException("This host does not implement plugin status.");
 }
