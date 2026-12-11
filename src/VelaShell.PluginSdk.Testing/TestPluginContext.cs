@@ -44,6 +44,9 @@ public sealed class TestHostInfo : IHostInfo
 /// </summary>
 public sealed class TestPluginContext : IPluginContext, IDisposable
 {
+    /// <summary>worker 能力;默认报不支持,测试可换成自己的实现。</summary>
+    public Hosting.IPluginWorkers Workers { get; set; } = Hosting.UnsupportedPluginWorkers.Instance;
+
     private readonly CancellationTokenSource _shutdownSource = new();
     private string? _dataDirectory;
 
@@ -164,7 +167,7 @@ public sealed class TestPluginContext : IPluginContext, IDisposable
     public INetworkApi Network { get; init; }
 
     /// <inheritdoc cref="IPluginContext.TerminalView" />
-    public PluginSdk.TerminalView.ITerminalViewApi TerminalView { get; init; }
+    public TerminalView.ITerminalViewApi TerminalView { get; init; }
 
     /// <inheritdoc cref="IPluginContext.Commands" />
     public ICommandsApi Commands { get; init; }

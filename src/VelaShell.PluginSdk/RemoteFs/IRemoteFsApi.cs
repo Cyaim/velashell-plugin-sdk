@@ -170,7 +170,7 @@ public interface IRemoteFsApi
     /// </para>
     /// <para>
     /// 幂等:同一代次重复调用得到同一结论,回执丢了就原样再调一次(或 <see cref="GetTransferAsync" />)。
-    /// 无效或不属于本插件的 id 与其它任务方法一样抛 <see cref="System.IO.FileNotFoundException" />;
+    /// 无效或不属于本插件的 id 与其它任务方法一样抛 <see cref="FileNotFoundException" />;
     /// 权限撤销之后与 <see cref="CancelTransferAsync" /> 一样仍可用于清理,快照按撤权口径脱敏。
     /// </para>
     /// <para>

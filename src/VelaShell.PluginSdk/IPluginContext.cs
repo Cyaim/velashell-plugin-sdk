@@ -124,4 +124,11 @@ public interface IPluginContext
     /// 触发后上下文的能力调用可能开始失败,应尽快收尾。
     /// </summary>
     CancellationToken Shutdown { get; }
+
+    /// <summary>
+    /// 后台 worker 能力:把无界面的后台逻辑放进独立进程,界面仍留在本进程。
+    /// 仅 <c>inProcess</c> 宿主模式可用;默认实现报不支持,既有实现无需改动。
+    /// 见 <see cref="Hosting.IPluginWorkers" />。可用版本:3.1.0。
+    /// </summary>
+    Hosting.IPluginWorkers Workers => Hosting.UnsupportedPluginWorkers.Instance;
 }
