@@ -10,7 +10,7 @@
 2. **改了行为、接口、配置项、命令行、构建流程或版本纪律,必须同时在 velashell-docs 提 PR**(`zh/` 与 `en/` 一起改,两个 PR 正文互相引用);`zh|en/sdk/sdk-reference.md` 是 SDK 参考。
 3. **破坏性变更要先手工把 `VelaPluginApi.Level` +1**(现在是 3):纪律是「SDK 主版本 == apiLevel」,`Set-Version.ps1` 只核对、不代改。
 4. **版本号不归你定**:不要跑 `scripts/Set-Version.ps1`,不要动 `VelaSdkVersion` 与 `VelaPluginApi.SdkVersion`;文档里需要写版本号的地方一律写 `TBD` 并说明「发版时替换」。
-5. **不要 `dotnet pack` 本地包给别的仓库用**,不要往任何 `nuget.config` 加本地源,不要把下游仓库指到还不存在的版本(唯一例外是 `scripts/Invoke-Smoke.ps1` 在本仓库临时源里自己验自己)。交付时明确说「契约已就位,需要发一版 SDK」。
+5. **不要 `dotnet pack` 本地包给别的仓库用**,不要往任何 `nuget.config` 加本地源,不要把下游仓库指到还不存在的版本(唯一例外是 `scripts/Invoke-Smoke.ps1` 在本仓库临时源里自己验自己)。交付时明确说「契约已就位,需要发一版 SDK」。宿主仓库 `scripts/Test-PluginWorkers.ps1` 的隔离源码副本也不算违反这一条,见第三节「Worker 源码联调例外」。
 6. **本仓库不引用 velashell-plugin-cli 与 velashell-plugin-templates 的任何东西**,依赖方向是单向的、没有环。
 7. **测试一律 `-c Debug`**:Release 会开强名称签名,而测试程序集不是签名友元,Release 下 `dotnet test` 编不过;本地打 Release 包又没有密钥时加 `-p:SignAssembly=false`。
 8. **改了 `.Build` 的 targets 或打包器的命令面,必须跑 `scripts/Invoke-Smoke.ps1`**,它是这条链唯一的守门人。
@@ -141,6 +141,10 @@ Release 下 `dotnet test` 编不过。签名密钥不入库,CI 从 `STRONG_NAME_
 **本地开发建议把 velashell-docs clone 在本仓库同级目录**,这样发版时横幅一起更新。
 
 完整流程见 [`zh/sdk/release-process.md`](https://github.com/VelaShell/velashell-docs/blob/main/zh/sdk/release-process.md)。
+
+### Worker 源码联调例外(2026-12-11 用户批准)
+
+未发布 worker 契约可由宿主仓库的 `pwsh scripts/Test-PluginWorkers.ps1 -SdkSourceRoot ../velashell-plugin-sdk` 验证。脚本仅复制两个仓库到宿主的 `artifacts/worker-source-tests/<随机目录>/`，在副本中替换 SDK/Testing 工程引用；不打本地包、不写 NuGet 源或正式包版本。该入口是源码实验例外，不改变上文的正式依赖与发版纪律。SDK 本仓回归仍使用 `dotnet test VelaShell.PluginSdk.slnx -c Debug`。
 
 ### 留在本仓库的文档
 

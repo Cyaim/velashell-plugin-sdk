@@ -29,5 +29,5 @@ public static class VelaPluginApi
     /// <summary>
     /// 当前 SDK 的语义版本(<c>主.次.修订</c>)。
     /// </summary>
-    public const string SdkVersion = "3.0.0";
+    public const string SdkVersion = "3.1.0";
 }

@@ -35,7 +35,7 @@ public enum WorkspaceFeatures
     /// 只会让用户以为填上就能连。
     /// </para>
     /// <para>
-    /// 与 <see cref="Protocols.ProtocolFeatures.NoCredentials" /> 同义;
+    /// 与 <see cref="ProtocolFeatures.NoCredentials" /> 同义;
     /// 同样隐含 <see cref="AnonymousAccess" /> 的判定 —— 没有凭据这回事,
     /// 自然不能拿"用户名没填"把连接按钮堵死。
     /// </para>

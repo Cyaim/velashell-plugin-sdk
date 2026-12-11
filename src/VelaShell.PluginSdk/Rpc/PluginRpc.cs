@@ -1,3 +1,4 @@
+using System.Text.Json;
 using VelaShell.PluginSdk.Logging;
 using VelaShell.PluginSdk.Sessions;
 using VelaShell.PluginSdk.Theming;
@@ -252,11 +253,14 @@ public static class PluginRpc
     /// <summary>停用插件(应答后插件进程自行退出)。</summary>
     public const string PluginDeactivate = "plugin/deactivate";
 
+    /// <summary>调用 worker 进程的业务操作(载荷 <see cref="PluginWorkerInvocation" />)</summary>
+    public const string WorkerInvoke = "worker/invoke";
+
     /// <summary>命令被用户触发(通知)。</summary>
     public const string CommandExecute = "command/execute";
 
     /// <summary>
-    /// 用户点了插件登记的命令块动作(通知,载荷 <see cref="TerminalCommandBlockInvocation" />)。可用版本:TBD(发版时替换)。
+    /// 用户点了插件登记的命令块动作(通知,载荷 <see cref="TerminalCommandBlockInvocation" />)
     /// </summary>
     public const string TerminalBlockActionInvoke = "terminal/blockAction/invoke";
 
@@ -270,7 +274,7 @@ public static class PluginRpc
     /// 主题状态通知(握手后与每次**生效配色变化**时下发):PluginHost 把宿主的
     /// <c>Vela*</c> 资源令牌注入本进程 Application 资源,插件的
     /// <c>{DynamicResource VelaXxx}</c> 在隔离模式下同样生效;同一条消息里带上
-    /// <see cref="HostThemeInfo" />,驱动 <see cref="Theming.IHostThemeApi" />。
+    /// <see cref="HostThemeInfo" />,驱动 <see cref="IHostThemeApi" />。
     /// <para>
     /// 令牌与身份必须走**同一条**消息:插件在 <c>Changed</c> 里读 <c>Colors</c>,
     /// 拆成两条就会出现“身份已经是新主题、颜色还是旧主题”的中间态。
@@ -297,7 +301,7 @@ public sealed record HandshakeRequest(string Token, string PluginId, string Plug
 /// <param name="Theme">当前主题的明暗名(<c>dark</c>/<c>light</c>/<c>system</c>),见 <see cref="IHostInfo.Theme" />。</param>
 /// <param name="SupportsEmbedding">宿主是否支持停靠嵌入(HWND 收养,仅 Windows)。</param>
 /// <param name="ThemeInfo">
-/// 已解析的主题身份(id / 显示名 / 明暗 / 强调色)。<see cref="Theming.IHostThemeApi.Current" />
+/// 已解析的主题身份(id / 显示名 / 明暗 / 强调色)。<see cref="IHostThemeApi.Current" />
 /// 的初值 —— 握手就要给,否则插件在 <c>Activate</c> 里建界面时还不知道自己长在哪套主题上。
 /// 老宿主不带此字段时为 <see langword="null" />,PluginHost 退回按 <paramref name="Theme" /> 猜。
 /// </param>
@@ -340,8 +344,8 @@ public sealed record HandshakeResponse(int ApiLevel, string HostVersion, string 
 public sealed record SessionRef(string SessionId);
 
 /// <summary>打开一条已保存会话的参数。</summary>
-/// <param name="SavedSessionId"><see cref="Sessions.SavedSessionInfo.SavedSessionId" />,不是会话 id。</param>
-/// <param name="Reason">给用户看的理由,见 <see cref="Sessions.SessionOpenOptions.Reason" />。</param>
+/// <param name="SavedSessionId"><see cref="SavedSessionInfo.SavedSessionId" />,不是会话 id。</param>
+/// <param name="Reason">给用户看的理由,见 <see cref="SessionOpenOptions.Reason" />。</param>
 /// <param name="ReuseConnected">已有连着的同配置会话时直接复用。</param>
 public sealed record SessionOpenRequest(string SavedSessionId, string Reason, bool ReuseConnected);
 
@@ -474,6 +478,11 @@ public sealed record HostEventNotification(string Kind, SessionInfo? Session, st
 /// <summary>激活参数(预留激活原因;v1 恒为启动激活)。</summary>
 public sealed record ActivateRequest(string Reason);
 
+/// <summary><see cref="PluginRpc.WorkerInvoke" /> 的载荷</summary>
+/// <param name="Method">由插件自行约定的操作名。</param>
+/// <param name="Payload">JSON 参数;无参数时为 null。</param>
+public sealed record PluginWorkerInvocation(string Method, JsonElement? Payload);
+
 /// <summary>
 /// 一个主题令牌的已解析值(按宿主当前明暗变体解析)。
 /// Kind:brush(#AARRGGBB)/ color(#AARRGGBB)/ double(不变体区域格式)/ font(字体族回退串)。
@@ -492,7 +501,7 @@ public sealed record ThemeTokensNotification(ThemeTokenDto[] Tokens, HostThemeIn
 public sealed record StorageKeyRef(string Key);
 
 /// <summary>KV 写入载荷(值为任意 JSON)。</summary>
-public sealed record StorageSetRequest(string Key, System.Text.Json.JsonElement Value);
+public sealed record StorageSetRequest(string Key, JsonElement Value);
 
 /// <summary>时序:打开 measurement 的载荷。</summary>
 public sealed record TimeSeriesOpenRequest(TimeSeries.TimeSeriesDefinition Definition);
